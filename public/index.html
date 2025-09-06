@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Management Assistant</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .section { margin-bottom: 2em; padding: 1em; border: 1px solid #ccc; border-radius: 5px; }
+        #results { white-space: pre-wrap; background-color: #f4f4f4; padding: 1em; border-radius: 5px; }
+        input, textarea, button { display: block; width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
+        textarea { height: 150px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>File Management Assistant</h1>
+
+        <div class="section">
+            <h2>List Files</h2>
+            <input type="text" id="listPath" placeholder="Directory path (e.g., .)">
+            <button onclick="listFiles()">List Files</button>
+        </div>
+
+        <div class="section">
+            <h2>Read File</h2>
+            <input type="text" id="readPath" placeholder="File path (e.g., package.json)">
+            <button onclick="readFile()">Read File</button>
+        </div>
+
+        <div class="section">
+            <h2>Write File</h2>
+            <input type="text" id="writePath" placeholder="File path (e.g., new-file.txt)">
+            <textarea id="writeContent" placeholder="Enter file content"></textarea>
+            <button onclick="writeFile()">Write File</button>
+        </div>
+
+        <div class="section">
+            <h2>Results</h2>
+            <pre id="results"></pre>
+        </div>
+    </div>
+
+    <script>
+        const resultsEl = document.getElementById('results');
+
+        async function listFiles() {
+            const path = document.getElementById('listPath').value || '.';
+            try {
+                const response = await fetch(`/files?path=${encodeURIComponent(path)}`);
+                const data = await response.json();
+                if (response.ok) {
+                    resultsEl.textContent = JSON.stringify(data, null, 2);
+                } else {
+                    resultsEl.textContent = `Error: ${data.error}`;
+                }
+            } catch (error) {
+                resultsEl.textContent = `Fetch Error: ${error.message}`;
+            }
+        }
+
+        async function readFile() {
+            const path = document.getElementById('readPath').value;
+            if (!path) {
+                resultsEl.textContent = 'Error: File path is required.';
+                return;
+            }
+            try {
+                const response = await fetch(`/files/read?path=${encodeURIComponent(path)}`);
+                const data = await response.text();
+                if (response.ok) {
+                    resultsEl.textContent = data;
+                } else {
+                    const errorJson = JSON.parse(data);
+                    resultsEl.textContent = `Error: ${errorJson.error}`;
+                }
+            } catch (error) {
+                resultsEl.textContent = `Fetch Error: ${error.message}`;
+            }
+        }
+
+        async function writeFile() {
+            const path = document.getElementById('writePath').value;
+            const content = document.getElementById('writeContent').value;
+            if (!path) {
+                resultsEl.textContent = 'Error: File path is required.';
+                return;
+            }
+            try {
+                const response = await fetch('/files/write', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path, content })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    resultsEl.textContent = JSON.stringify(data, null, 2);
+                } else {
+                    resultsEl.textContent = `Error: ${data.error}`;
+                }
+            } catch (error) {
+                resultsEl.textContent = `Fetch Error: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>
